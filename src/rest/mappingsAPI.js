@@ -21,6 +21,10 @@ const API_EXPLORE_URL =
         : `${import.meta.env.VITE_EXPLORE_URI}/v1`) +
     `/explore`;
 
+/**
+ * TODO we should not fetch all mapping in batch because user can only edit one mapping at once
+ * => should load on-demand when user click on a mapping in the navigation menu to edit
+ */
 export function getMappings({ ids, token }) {
     // get permissions for each mapping id
     let permissionsPromise;
@@ -30,7 +34,7 @@ export function getMappings({ ids, token }) {
         return Promise.resolve([]);
     }
 
-    return permissionsPromise.then((permissions /* Map<UUID, PermissionType> */) => {
+    return permissionsPromise.then((permissions /* Record<string, PermissionType> */) => {
         // get only readable mapping
         const readableIds = Object.entries(permissions)
             .filter(([_, permission]) => hasPermissionLevel(permission, PermissionType.READ))
