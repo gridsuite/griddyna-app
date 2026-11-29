@@ -5,9 +5,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { ReactNode } from 'react';
 import { Button, SxProps, Tooltip } from '@mui/material';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import { ReactNode } from 'react';
 
 type SaveButtonProps = {
     label: string;

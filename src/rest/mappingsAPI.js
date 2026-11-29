@@ -4,9 +4,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { fetchElementNames, PermissionType } from '@gridsuite/commons-ui';
+import { fetchElementNames, fetchElementsPermissions, hasPermissionLevel, PermissionType } from '@gridsuite/commons-ui';
 import { backendFetch, backendFetchJson } from '../utils/rest-api';
-import { hasPermissionLevel } from '../utils/directory-utils';
 
 const API_MAPPING_URL =
     import.meta.env.VITE_API_PREFIX +
@@ -24,25 +23,12 @@ const API_EXPLORE_URL =
 
 export function getMappings({ ids, token }) {
     // get permissions for each mapping id
-    let urlPermissions = `${API_EXPLORE_URL}/elements/permissions`;
+    let permissionsPromise;
     if (ids?.length > 0) {
-        const urlSearchParams = new URLSearchParams();
-        ids.forEach((id) => urlSearchParams.append('ids', id));
-        urlPermissions += `?${urlSearchParams.toString()}`;
+        permissionsPromise = fetchElementsPermissions(ids);
     } else {
         return Promise.resolve([]);
     }
-    const permissionsPromise = backendFetchJson(
-        urlPermissions,
-        {
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-            },
-            cache: 'default',
-        },
-        token
-    );
 
     return permissionsPromise.then((permissions /* Map<UUID, PermissionType> */) => {
         // get only readable mapping
@@ -102,44 +88,36 @@ export function getMappings({ ids, token }) {
 
 export function getMapping(mappingId, token) {
     // get permissions for mapping id
-    let urlPermissions = `${API_EXPLORE_URL}/elements/permissions`;
-    const urlSearchParams = new URLSearchParams();
-    urlSearchParams.append('ids', mappingId);
-    urlPermissions += `?${urlSearchParams.toString()}`;
-
-    const permissionsPromise = backendFetchJson(
-        urlPermissions,
-        {
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-            },
-            cache: 'default',
-        },
-        token
-    );
+    const permissionsPromise = fetchElementsPermissions([mappingId]);
 
     return permissionsPromise.then((permissions /* Map<UUID, PermissionType> */) => {
-        const mappingPromise = backendFetchJson(
-            `${API_MAPPING_URL}/${mappingId}`,
-            {
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
+        let mappingPromise = Promise.resolve(undefined);
+        const isReadable = hasPermissionLevel(permissions?.[mappingId], PermissionType.READ);
+        if (isReadable) {
+            mappingPromise = backendFetchJson(
+                `${API_MAPPING_URL}/${mappingId}`,
+                {
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    cache: 'default',
                 },
-                cache: 'default',
-            },
-            token
-        );
+                token
+            );
+        }
 
         return mappingPromise.then((mapping) => {
-            return fetchElementNames(new Set([mappingId])).then((elementIdNames) => {
-                return {
-                    ...mapping,
-                    name: elementIdNames?.[mapping.id],
-                    permission: permissions?.[mapping.id],
-                };
-            });
+            if (mapping) {
+                return fetchElementNames(new Set([mappingId])).then((elementIdNames) => {
+                    return {
+                        ...mapping,
+                        name: elementIdNames?.[mapping.id],
+                        permission: permissions?.[mapping.id],
+                    };
+                });
+            }
+            return undefined;
         });
     });
 }

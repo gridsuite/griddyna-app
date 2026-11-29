@@ -19,7 +19,7 @@ import {
     ListItemButton,
 } from '@mui/material';
 import { useIntl } from 'react-intl';
-import { CustomTooltip, mergeSx, OverflowableText, PermissionType } from '@gridsuite/commons-ui';
+import { CustomTooltip, hasPermissionLevel, mergeSx, OverflowableText, PermissionType } from '@gridsuite/commons-ui';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import LockIcon from '@mui/icons-material/Lock';
 import EditOffIcon from '@mui/icons-material/EditOff';
@@ -29,7 +29,6 @@ import AddButton from '../1-atoms/buttons/AddButton';
 import { styles } from './NavigationMenuStyles';
 import NewMappingDialog from './rhf/dialogs/new-mapping/NewMappingDialog';
 import { styles as sharedStyles } from 'utils/styles-utils';
-import { hasPermissionLevel } from '../../utils/directory-utils';
 
 const NavigationMenu = (props) => {
     const { items, removeItem, exportItem, addItem, selectItem, selected = undefined } = props;
@@ -97,13 +96,13 @@ const NavigationMenu = (props) => {
                         if (item.name && !hasPermissionLevel(item.permission, PermissionType.READ)) {
                             permissionIcon = (
                                 <CustomTooltip title={intl.formatMessage({ id: 'restricted' })}>
-                                    <LockIcon sx={{ ml: 1, flexShrink: 0, pb: 0.5 }} color="primary" />
+                                    <LockIcon sx={{ ml: 1, flexShrink: 0, pb: 0.5 }} color="main" />
                                 </CustomTooltip>
                             );
                         } else if (item.name && !hasPermissionLevel(item.permission, PermissionType.WRITE)) {
                             permissionIcon = (
                                 <CustomTooltip title={intl.formatMessage({ id: 'readOnly' })}>
-                                    <EditOffIcon sx={{ ml: 1, flexShrink: 0, pb: 0.5 }} color="primary" />
+                                    <EditOffIcon sx={{ ml: 1, flexShrink: 0, pb: 0.5 }} color="main" />
                                 </CustomTooltip>
                             );
                         }
@@ -122,6 +121,7 @@ const NavigationMenu = (props) => {
                                         text={item.name ?? intl.formatMessage({ id: 'elementNotFound' })}
                                         sx={mergeSx(styles.itemText, {
                                             color: item.name ? undefined : 'error.main',
+                                            flexGrow: 1,
                                         })}
                                     />
                                     {permissionIcon}

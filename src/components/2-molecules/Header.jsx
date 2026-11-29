@@ -7,13 +7,12 @@
 
 import { Grid, Tooltip, Typography } from '@mui/material';
 import { EditOff, FolderOutlined } from '@mui/icons-material';
-import { PermissionType } from '@gridsuite/commons-ui';
+import { hasPermissionLevel, PermissionType } from '@gridsuite/commons-ui';
 import PropTypes from 'prop-types';
 import { useIntl } from 'react-intl';
 import { styles } from './HeaderStyles';
 import { mergeSx } from 'utils/functions';
 import SaveButton from '../1-atoms/buttons/SaveButton';
-import { hasPermissionLevel } from '../../utils/directory-utils';
 
 const outdatedLabel = 'Generated elements are outdated, re-generate them to delete this warning';
 
