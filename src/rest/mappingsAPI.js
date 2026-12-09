@@ -4,7 +4,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { fetchElementNames, fetchElementsPermissions, hasPermissionLevel, PermissionType } from '@gridsuite/commons-ui';
+import {
+    ElementType,
+    fetchElementNames,
+    fetchElementsPermissions,
+    hasPermissionLevel,
+    PermissionType,
+} from '@gridsuite/commons-ui';
 import { backendFetch, backendFetchJson } from '../utils/rest-api';
 
 const API_MAPPING_URL =
@@ -65,25 +71,27 @@ export function getMappings({ ids, token }) {
             const mappingIds = mappings.map((mapping) => mapping.id);
             const idsToFetchNames = [...mappingIds, ...nonReadableIds];
             if (idsToFetchNames?.length > 0) {
-                return fetchElementNames(new Set(idsToFetchNames)).then((elementIdNames) => {
-                    const mappingsWithName = mappings.map((mapping) => ({
-                        ...mapping,
-                        name: elementIdNames?.[mapping.id],
-                        permission: permissions[mapping.id],
-                    }));
-                    // enrich with nonReadableIds
-                    const nonReadableMappings = nonReadableIds
-                        .filter((id) => elementIdNames?.[id]) // Eliminate non-existing elments
-                        .map((id) => ({
-                            id,
-                            name: elementIdNames?.[id],
-                            permission: permissions[id],
-                            rules: [],
-                            automata: [],
-                            controlledParameters: false,
+                return fetchElementNames(new Set(idsToFetchNames), ElementType.DYNAMIC_MAPPING).then(
+                    (elementIdNames) => {
+                        const mappingsWithName = mappings.map((mapping) => ({
+                            ...mapping,
+                            name: elementIdNames?.[mapping.id],
+                            permission: permissions[mapping.id],
                         }));
-                    return [...mappingsWithName, ...nonReadableMappings];
-                });
+                        // enrich with nonReadableIds
+                        const nonReadableMappings = nonReadableIds
+                            .filter((id) => elementIdNames?.[id]) // Eliminate non-existing elments
+                            .map((id) => ({
+                                id,
+                                name: elementIdNames?.[id],
+                                permission: permissions[id],
+                                rules: [],
+                                automata: [],
+                                controlledParameters: false,
+                            }));
+                        return [...mappingsWithName, ...nonReadableMappings];
+                    }
+                );
             }
             return [];
         });
@@ -113,7 +121,7 @@ export function getMapping(mappingId, token) {
 
         return mappingPromise.then((mapping) => {
             if (mapping) {
-                return fetchElementNames(new Set([mappingId])).then((elementIdNames) => {
+                return fetchElementNames(new Set([mappingId]), ElementType.DYNAMIC_MAPPING).then((elementIdNames) => {
                     return {
                         ...mapping,
                         name: elementIdNames?.[mapping.id],
