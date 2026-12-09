@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { EquipmentType } from '@gridsuite/commons-ui';
 import { PropertyMappingDefinition } from '../redux/types/model.type';
 import { EquipmentValues } from '../redux/types/network.type';
 
@@ -12,7 +13,11 @@ export const getPossibleOptionsForProperty = (
     propertyMappingDefinition: PropertyMappingDefinition,
     networkPropertyValues: EquipmentValues[]
 ) => {
-    const possibleTypes = propertyMappingDefinition.equipmentTypes;
+    // If mapping definition includes BUS, add BUSBAR_SECTION as a possible type
+    // automate model does not necessarily have to declare BUSBAR_SECTION type
+    const possibleTypes = propertyMappingDefinition.equipmentTypes.includes(EquipmentType.BUS)
+        ? [...propertyMappingDefinition.equipmentTypes, EquipmentType.BUSBAR_SECTION]
+        : propertyMappingDefinition.equipmentTypes;
     const possibleValues = possibleTypes.reduce(
         (arr, possibleType) => [
             ...arr,

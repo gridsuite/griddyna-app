@@ -4,6 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+import { EquipmentType } from '@gridsuite/commons-ui';
 
 export interface Group {
     name: string;
@@ -13,12 +14,12 @@ export interface Group {
 
 export interface Model {
     name: string;
-    type: string; // TODO must be EquipmentType enum
+    type: EquipmentType;
     groups: Group[];
 }
 
 export interface PropertyMappingDefinition {
-    equipmentTypes: string[]; // must be EquipmentType enum
+    equipmentTypes: EquipmentType[];
     equipmentProperty: string;
 }
 
