@@ -4,8 +4,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+import {
+    ElementType,
+    fetchElementNames,
+    fetchElementsPermissions,
+    hasPermissionLevel,
+    PermissionType,
+} from '@gridsuite/commons-ui';
 import { backendFetch, backendFetchJson } from '../utils/rest-api';
-import { fetchElementNames } from '@gridsuite/commons-ui';
 
 const API_MAPPING_URL =
     import.meta.env.VITE_API_PREFIX +
@@ -21,62 +27,109 @@ const API_EXPLORE_URL =
         : `${import.meta.env.VITE_EXPLORE_URI}/v1`) +
     `/explore`;
 
+/**
+ * TODO we should not fetch all mapping in batch because user can only edit one mapping at once
+ * => should load on-demand when user click on a mapping in the navigation menu to edit
+ */
 export function getMappings({ ids, token }) {
-    let url = `${API_MAPPING_URL}`;
+    // get permissions for each mapping id
+    let permissionsPromise;
     if (ids?.length > 0) {
-        const urlSearchParams = new URLSearchParams();
-        ids.forEach((id) => urlSearchParams.append('ids', id));
-        url += `?${urlSearchParams.toString()}`;
+        permissionsPromise = fetchElementsPermissions(ids);
     } else {
         return Promise.resolve([]);
     }
-    const mappingsPromise = backendFetchJson(
-        url,
-        {
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-            },
-            cache: 'default',
-        },
-        token
-    );
 
-    return mappingsPromise.then((mappings) => {
-        const mappingIds = mappings.map((mapping) => mapping.id);
-        if (mappingIds?.length > 0) {
-            return fetchElementNames(new Set(mappingIds)).then((elementIdNames) => {
-                return mappings.map((mapping) => {
-                    return {
-                        ...mapping,
-                        name: elementIdNames?.[mapping.id],
-                    };
-                });
-            });
+    return permissionsPromise.then((permissions /* Record<string, PermissionType> */) => {
+        // get only readable mapping
+        const readableIds = Object.entries(permissions)
+            .filter(([_, permission]) => hasPermissionLevel(permission, PermissionType.READ))
+            .map(([id, _]) => id);
+        const nonReadableIds = ids.filter((id) => !readableIds.includes(id)).map((id) => id);
+
+        // fetch mapping content for readable mapping ids
+        let url = `${API_MAPPING_URL}`;
+        let mappingsPromise = Promise.resolve([]);
+        if (readableIds?.length > 0) {
+            const urlSearchParams = new URLSearchParams();
+            readableIds.forEach((id) => urlSearchParams.append('ids', id));
+            url += `?${urlSearchParams.toString()}`;
+            mappingsPromise = backendFetchJson(
+                url,
+                {
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    cache: 'default',
+                },
+                token
+            );
         }
-        return mappings;
+
+        return mappingsPromise.then((mappings) => {
+            const mappingIds = mappings.map((mapping) => mapping.id);
+            const idsToFetchNames = [...mappingIds, ...nonReadableIds];
+            if (idsToFetchNames?.length > 0) {
+                return fetchElementNames(new Set(idsToFetchNames), ElementType.DYNAMIC_MAPPING).then(
+                    (elementIdNames) => {
+                        const mappingsWithName = mappings.map((mapping) => ({
+                            ...mapping,
+                            name: elementIdNames?.[mapping.id],
+                            permission: permissions[mapping.id],
+                        }));
+                        // enrich with nonReadableIds
+                        const nonReadableMappings = nonReadableIds
+                            .filter((id) => elementIdNames?.[id]) // Eliminate non-existing elments
+                            .map((id) => ({
+                                id,
+                                name: elementIdNames?.[id],
+                                permission: permissions[id],
+                                rules: [],
+                                automata: [],
+                                controlledParameters: false,
+                            }));
+                        return [...mappingsWithName, ...nonReadableMappings];
+                    }
+                );
+            }
+            return [];
+        });
     });
 }
 
 export function getMapping(mappingId, token) {
-    const mappingPromise = backendFetchJson(
-        `${API_MAPPING_URL}/${mappingId}`,
-        {
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-            },
-            cache: 'default',
-        },
-        token
-    );
+    // get permissions for mapping id
+    const permissionsPromise = fetchElementsPermissions([mappingId]);
 
-    return mappingPromise.then((mapping) => {
-        return fetchElementNames(new Set([mappingId])).then((elementIdNames) => {
-            return {
-                ...mapping,
-                name: elementIdNames?.[mapping.id],
-            };
+    return permissionsPromise.then((permissions /* Map<UUID, PermissionType> */) => {
+        let mappingPromise = Promise.resolve(undefined);
+        const isReadable = hasPermissionLevel(permissions?.[mappingId], PermissionType.READ);
+        if (isReadable) {
+            mappingPromise = backendFetchJson(
+                `${API_MAPPING_URL}/${mappingId}`,
+                {
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    cache: 'default',
+                },
+                token
+            );
+        }
+
+        return mappingPromise.then((mapping) => {
+            if (mapping) {
+                return fetchElementNames(new Set([mappingId]), ElementType.DYNAMIC_MAPPING).then((elementIdNames) => {
+                    return {
+                        ...mapping,
+                        name: elementIdNames?.[mapping.id],
+                        permission: permissions?.[mapping.id],
+                    };
+                });
+            }
+            return undefined;
         });
     });
 }

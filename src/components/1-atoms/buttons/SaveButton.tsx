@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { ReactNode } from 'react';
 import { Button, SxProps, Tooltip } from '@mui/material';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 
@@ -13,12 +14,19 @@ type SaveButtonProps = {
     tooltip: string;
     disabled?: boolean;
     onClick: () => void;
+    startIcon?: ReactNode;
     sx: SxProps;
 };
 
-const SaveButton = ({ label, onClick, sx, disabled, tooltip }: Readonly<SaveButtonProps>) => (
+const SaveButton = ({ label, onClick, sx, disabled, tooltip, startIcon }: Readonly<SaveButtonProps>) => (
     <Tooltip title={tooltip}>
-        <Button variant="contained" onClick={onClick} startIcon={<SaveOutlinedIcon />} sx={sx} disabled={disabled}>
+        <Button
+            variant="contained"
+            onClick={onClick}
+            startIcon={startIcon ?? <SaveOutlinedIcon />}
+            sx={sx}
+            disabled={disabled}
+        >
             {label}
         </Button>
     </Tooltip>

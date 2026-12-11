@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { backendFetchJson } from '../utils/rest-api';
-import { fetchElementNames } from '@gridsuite/commons-ui';
+import { ElementType, fetchElementNames } from '@gridsuite/commons-ui';
 
 const API_URL =
     import.meta.env.VITE_API_PREFIX +
@@ -32,7 +32,7 @@ export function getServersInfos(token) {
 
 export function getStudyNames(studyIds) {
     if (studyIds?.length > 0) {
-        return fetchElementNames(new Set(studyIds)).then((studyIdNames) => {
+        return fetchElementNames(new Set(studyIds), ElementType.STUDY).then((studyIdNames) => {
             return studyIds.map((studyId) => {
                 return {
                     studyId,
