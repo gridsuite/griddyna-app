@@ -26,7 +26,7 @@
     "dependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.1",
-        "@gridsuite/commons-ui": "0.339.0",
+        "@gridsuite/commons-ui": "0.348.0",
         "@hookform/resolvers": "^4.1.3",
         "@mui/icons-material": "^9.4.0",
         "@mui/lab": "^9.0.0-beta.9",
@@ -48,11 +48,6 @@
         "typeface-roboto": "^1.1.13",
         "uuid": "^13.0.0",
         "yup": "^1.7.0"
-    },
-    "overrides": {
-        "mui-nested-menu": {
-            "@mui/material": ">=5.0.0"
-        }
     },
     "devDependencies": {
         "@babel/helper-builder-react-jsx": "^7.27.1",
